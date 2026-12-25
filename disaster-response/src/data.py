@@ -53,24 +53,18 @@ def _validate(data: dict) -> None:
         check(type(node["x"]) is int and type(node["y"]) is int,
               f"bad coordinates: {node['id']}")
         nodes.add(node["id"])
-
-    
     for edge in data["edges"]:
         check(edge["from"] in nodes and edge["to"] in nodes,
               f"edge uses unknown node: {edge}")
         check(type(edge["distance"]) is float and edge["distance"] > 0,
               f"bad distance: {edge}")
         check(type(edge["blocked"]) is bool, f"bad blocked flag: {edge}")
-
-
     for incident in data["incidents"]:
         check(type(incident["id"]) is int, f"bad incident id: {incident}")
         check(incident["location"] in nodes, f"unknown location: {incident}")
         check(type(incident["severity"]) is int
               and 1 <= incident["severity"] <= 5, f"bad severity: {incident}")
         check(isinstance(incident["type"], str), f"bad type: {incident}")
-
-
     for team in data["teams"]:
         check(isinstance(team["id"], str), f"bad team id: {team}")
         check(team["location"] in nodes, f"unknown location: {team}")
