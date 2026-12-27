@@ -30,17 +30,24 @@ class TestScenarios(unittest.TestCase):
         result = self.dispatcher.dispatch_next()
         self.assertEqual(result["path"], ["A", "D", "C"])
 
+    def _dispatch_all(self):
+        served = []
+        while (result := self.dispatcher.dispatch_next()) is not None:
+            served.append(result["incident"].id)
+        return served
+
     def test_no_eligible_team_stays_pending(self):
-        served = [self.dispatcher.dispatch_next()["incident"].id
-                  for _ in range(3)]
-        self.assertEqual(served, [1, 2, 3])
-        self.assertIsNone(self.dispatcher.dispatch_next())  # hazmat
-        self.assertEqual(len(self.dispatcher._queue), 1)
+        with patch("src.dispatch.time.monotonic", return_value=100.0):
+            self.assertEqual(self._dispatch_all(), [1, 2, 5, 3, 4])
+        with patch("src.dispatch.time.monotonic", return_value=200.0):
+            self.dispatcher.release_recovered_teams()
+            self.assertEqual(self._dispatch_all(), [6])
+        self.assertEqual(len(self.dispatcher._queue), 1)  # flood
 
     def test_unreachable_destination(self):
         self.graph.block_road("B", "C")
         self.graph.block_road("D", "C")
-        self.assertEqual(self.dispatcher.dispatch_next()["incident"].id, 3)
+        self.assertEqual(self.dispatcher.dispatch_next()["incident"].id, 5)
         self.assertTrue(self.teams[0].available)
 
     def test_teams_recover(self):
